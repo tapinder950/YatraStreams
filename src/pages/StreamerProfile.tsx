@@ -33,13 +33,29 @@ export const StreamerProfile: React.FC = () => {
         setStreamer(nextStreamer);
         if (nextStreamer?.youtubeId) {
           fetch(`/api/youtube/videos/${nextStreamer.youtubeId}`)
-            .then((res) => res.json())
+            .then(async (res) => {
+              if (!res.ok) {
+                throw new Error(`Videos endpoint returned ${res.status}`);
+              }
+
+              const contentType = res.headers.get('content-type') || '';
+              if (!contentType.includes('application/json')) {
+                throw new Error('Videos endpoint did not return JSON.');
+              }
+
+              return res.json();
+            })
             .then((data) => {
               if (isActive) {
-                setVideos(data);
+                setVideos(Array.isArray(data) ? data : []);
               }
             })
-            .catch((err) => console.error('Videos fetch error:', err));
+            .catch((err) => {
+              console.error('Videos fetch error:', err);
+              if (isActive) {
+                setVideos([]);
+              }
+            });
         } else if (isActive) {
           setVideos([]);
         }
